@@ -4,11 +4,17 @@ import { api } from '../services/api';
 
 const ProjectList = () => {
   const [projects, setProjects] = useState([]);
+  const [status, setStatus] = useState('loading');
 
   // Fetch projects on component mount
   useEffect(() => {
-    api.getProjects().then(res => setProjects(res.data))
-       .catch(err => console.error("Server error:", err));
+    api.getProjects().then(res => {
+      setProjects(res.data);
+      setStatus('ready');
+    }).catch(err => {
+      console.error("Server error:", err);
+      setStatus('error');
+    });
   }, []);
 
   // Document title for this route, built from text this page itself renders
@@ -31,6 +37,15 @@ const ProjectList = () => {
       <h2 className="text-2xl md:text-3xl font-bold mb-6 md:mb-8 text-stone-700 text-center md:text-left">
         Available Projects
       </h2>
+
+      {status !== 'ready' && (
+        <p role="status" className="text-center p-10 text-xl text-stone-500">
+          {status === 'loading' ? 'Loading...' : 'Could not load the projects. Please reload the page in a moment.'}
+        </p>
+      )}
+      {status === 'ready' && projects.length === 0 && (
+        <p className="text-center p-10 text-stone-500">No projects yet.</p>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
         {projects.map(p => {
@@ -88,7 +103,7 @@ const ProjectList = () => {
                   </div>
                   
                   <div className="mt-6 pt-4 border-t border-stone-100 text-center">
-                    <span className="text-xs text-stone-400 font-semibold tracking-wider">TOTAL: {p.cells.length} CELLS</span>
+                    <span className="text-xs text-stone-500 font-semibold tracking-wider">TOTAL: {p.cells.length} CELLS</span>
                   </div>
                 </div>
               </div>

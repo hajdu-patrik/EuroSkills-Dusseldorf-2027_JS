@@ -89,6 +89,13 @@ function createApp() {
         // The router's method-override would otherwise let a POST turn into DELETE/PUT after this check
         delete req.headers['x-http-method-override'];
 
+        // json-server's own error handler would answer a malformed URL with a stack trace
+        try {
+            decodeURIComponent(req.path);
+        } catch {
+            return res.status(400).json({ error: 'Malformed URL.' });
+        }
+
         if (PUBLIC_METHODS.has(req.method)) return next();
         if (isAdmin(req)) return next();
 
@@ -112,6 +119,14 @@ function createApp() {
     });
 
     server.use(router);
+
+    // Without this, Express answers errors raised before the router (bad JSON) with a stack trace and server paths
+    server.use((err, req, res, next) => {
+        if (res.headersSent) return next(err);
+        const status = err.status || err.statusCode || 500;
+        if (status >= 500) console.error(err);
+        res.status(status).json({ error: status >= 500 ? 'Internal server error.' : 'Invalid request.' });
+    });
     return server;
 }
 

@@ -38,11 +38,13 @@ const AppContent = () => {
           )}
         </nav>
         
-        <Routes>
-          <Route path="/" element={<ProjectList />} />
-          <Route path="/project/:id" element={<MapEditor />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <main>
+          <Routes>
+            <Route path="/" element={<ProjectList />} />
+            <Route path="/project/:id" element={<MapEditor />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </main>
       </div>
     </div>
   );
@@ -50,7 +52,7 @@ const AppContent = () => {
 
 function App() {
   return (
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <BrowserRouter>
       <AppContent />
     </BrowserRouter>
   );

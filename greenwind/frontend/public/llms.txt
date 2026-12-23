@@ -1,0 +1,13 @@
+# GreenWind
+
+> GreenWind is a tool for wind turbine planners, offering digital terrain analysis, interactive placement, and real-time energy yield simulation. It was developed as a EuroSkills 2027 recruitment task.
+
+- Maps are 20x20 grids of grass, lake and mountain cells.
+- Turbines can only be placed on grass and cannot be adjacent to another turbine.
+- The simulation takes a wind direction (north, south, east, west) and a wind speed of 0-40 m/s.
+- Local wind speed is affected by nearby lakes, mountains and other turbines (wake effect).
+- Total output is shown in MW and kW.
+
+## Pages
+
+- [Available projects](https://es2027-s09-r1-174.vercel.app/): the imported maps and their terrain composition

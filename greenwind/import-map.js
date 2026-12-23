@@ -148,7 +148,7 @@ ${colors.green}-h${colors.reset}         |  This help message
 function handleAxiosError(error) {
     console.error(`${colors.red}[NETWORK ERROR]${colors.reset}`);
     if (error.code === 'ECONNREFUSED') {
-        console.error("Failed to connect to the server. Is the API server running on port 3000?");
+        console.error(`Failed to connect to the server. Is the API server running at ${API_URL}?`);
     } else if ([401, 403].includes(error.response?.status)) {
         console.error('The server rejected the admin token. Check that ADMIN_TOKEN matches the server.');
     } else {

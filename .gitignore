@@ -4,5 +4,6 @@ greenwind/package-lock.json
 
 greenwind/frontend/node_modules
 greenwind/frontend/package-lock.json
+greenwind/frontend/dist
 
 .vscode/

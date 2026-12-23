@@ -31,6 +31,8 @@ const NotFound = () => {
   // Main Render
   return (
     <div className="flex flex-col items-center justify-center text-center min-h-[60vh] px-4">
+      {/* Unknown routes answer 200 in an SPA, so keep them out of search indexes */}
+      <meta name="robots" content="noindex" />
       <h2 className="text-6xl md:text-9xl font-black text-stone-200 mb-2 md:mb-4">
         404
       </h2>
@@ -39,7 +41,7 @@ const NotFound = () => {
         Page Not Found
       </h3>
       
-      <div className="bg-white p-6 md:p-8 rounded-2xl shadow-xl border border-stone-100 w-[300px] sm:w-[350px] md:w-[400px] w-full">
+      <div className="bg-white p-6 md:p-8 rounded-2xl shadow-xl border border-stone-100 w-full max-w-[400px]">
         <p className="text-stone-500 mb-4 text-base md:text-lg">
           Redirecting to home page in:
         </p>

@@ -70,7 +70,12 @@ function MapCellImpl({ cell, simCell, isHovered, isValid, arrowRotation, minPowe
       title={tooltipText}
       role="button"
       tabIndex={0}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onCellClick(index); }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault(); // Space would otherwise scroll the page
+        onCellClick(index);
+      }}
+      aria-label={`${cell.type} cell, column ${cell.x + 1}, row ${cell.y + 1}${cell.hasTurbine ? ', turbine' : ''}`}
     >
       {cell.type !== 'Mountain' && (
         <div className="absolute inset-0 flex items-center justify-center opacity-30 pointer-events-none text-[10px] text-stone-900 font-bold select-none">
