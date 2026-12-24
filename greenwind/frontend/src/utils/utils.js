@@ -1,4 +1,4 @@
-// Wind direction vectors and labels
+// Wind direction labels and vectors. (dx, dy) points towards the side the wind comes from (y grows downwards)
 export const WIND_DIRECTIONS = {
   North: { dx: 0, dy: -1, label: 'North (N)', arrow: '↓' }, // Up to down wind
   South: { dx: 0, dy: 1, label: 'South (S)', arrow: '↑' },  // Down to up wind
@@ -40,9 +40,9 @@ export const calculateWindSpeed = (cell, allCells, baseSpeed, directionKey) => {
   let modifier = 0;
   let reasons = [];
   
-  // 1. Rule: Lake effect (+20% if a lake is within 2 cells "behind" us)
+  // 1. Rule: Lake effect (+20% if a lake is within 2 cells upwind)
   for (let i = 1; i <= 2; i++) {
-    const neighbor = getCellAt(allCells, cell.x - (dir.dx * i), cell.y - (dir.dy * i));
+    const neighbor = getCellAt(allCells, cell.x + (dir.dx * i), cell.y + (dir.dy * i));
     if (neighbor.type === 'Lake') {
       modifier += 0.2;
       reasons.push('Lake effect (+20%)');
@@ -50,9 +50,9 @@ export const calculateWindSpeed = (cell, allCells, baseSpeed, directionKey) => {
     }
   }
 
-  // 2. Rule: Mountain effect (-30% if a mountain is within 5 cells)
+  // 2. Rule: Mountain effect (-30% if a mountain is within 5 cells upwind)
   for (let i = 1; i <= 5; i++) {
-    const neighbor = getCellAt(allCells, cell.x - (dir.dx * i), cell.y - (dir.dy * i));
+    const neighbor = getCellAt(allCells, cell.x + (dir.dx * i), cell.y + (dir.dy * i));
     if (neighbor.type === 'Mountain') {
       modifier -= 0.3;
       reasons.push('Mountain shadow (-30%)');
@@ -60,9 +60,9 @@ export const calculateWindSpeed = (cell, allCells, baseSpeed, directionKey) => {
     }
   }
 
-  // 3. Rule: Wake zone (-15% if another turbine is within 3 cells)
+  // 3. Rule: Wake zone (-15% if another turbine is within 3 cells upwind)
   for (let i = 1; i <= 3; i++) {
-    const neighbor = getCellAt(allCells, cell.x - (dir.dx * i), cell.y - (dir.dy * i));
+    const neighbor = getCellAt(allCells, cell.x + (dir.dx * i), cell.y + (dir.dy * i));
     if (neighbor.hasTurbine && neighbor !== cell) {
       modifier -= 0.15;
       reasons.push('Turbine wake zone (-15%)');
