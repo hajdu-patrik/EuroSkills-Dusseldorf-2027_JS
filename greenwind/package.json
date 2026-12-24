@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node server.js",
     "server": "node server.js",
+    "test": "node --test",
     "import": "node import-map.js ./assets/Mariager"
   },
   "dependencies": {
