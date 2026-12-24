@@ -39,6 +39,15 @@ function isAdmin(req) {
     return crypto.timingSafeEqual(sha256(match[1].trim()), sha256(ADMIN_TOKEN));
 }
 
+// json-server compiles *_like values into regular expressions, so a public GET could crash the filter
+// ("(") or block the event loop with a slow pattern. Escaped, they are plain substring searches.
+function escapeLikeFilters(query) {
+    for (const key of Object.keys(query)) {
+        if (!key.endsWith('_like')) continue;
+        query[key] = [].concat(query[key]).map(value => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    }
+}
+
 /**
  * Builds the project that a public PUT is allowed to produce: the stored project with only the
  * turbine flags replaced. Returns { project } on success or { error } when the request is invalid.
@@ -81,6 +90,9 @@ function applyTurbinePlacement(stored, body) {
 function createApp() {
     const server = jsonServer.create();
     const router = jsonServer.router(DB_FILE);
+    // json-server's router ends with an error handler (the only 4-argument layer) that sends err.stack to
+    // the client. Drop it so router errors reach the handler at the end of this function.
+    router.stack = router.stack.filter(layer => layer.handle.length !== 4);
 
     server.use(jsonServer.defaults({ logger: process.env.NODE_ENV !== 'test' }));
     server.use(jsonServer.bodyParser);
@@ -95,6 +107,8 @@ function createApp() {
         } catch {
             return res.status(400).json({ error: 'Malformed URL.' });
         }
+
+        escapeLikeFilters(req.query);
 
         if (PUBLIC_METHODS.has(req.method)) return next();
         if (isAdmin(req)) return next();
@@ -120,7 +134,7 @@ function createApp() {
 
     server.use(router);
 
-    // Without this, Express answers errors raised before the router (bad JSON) with a stack trace and server paths
+    // Without this, Express answers errors (bad JSON, failures in the router) with a stack trace and server paths
     server.use((err, req, res, next) => {
         if (res.headersSent) return next(err);
         const status = err.status || err.statusCode || 500;
