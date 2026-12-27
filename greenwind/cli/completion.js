@@ -41,7 +41,7 @@ if (-not $global:__greenwindTabExpansion2) {
     $global:__greenwindTabExpansion2 = \${function:TabExpansion2}
     function global:TabExpansion2 {
         $result = & $global:__greenwindTabExpansion2 @args
-        $line = $args | Where-Object { $_ -is [string] -and $_ -match '^\\s*greenwind(\\.cmd)?\\s(.*\\s)?--?$' } | Select-Object -First 1
+        $line = $args | Where-Object { $_ -is [string] -and $_ -match '^\\s*greenwind(\\.cmd)?\\s([^;|&]*\\s)?--?$' } | Select-Object -First 1
         if ($line -and $args -contains $line.Length -and -not $result.CompletionMatches.Count) {
             $word = ($line -split '\\s')[-1]
             $ast = [System.Management.Automation.Language.Parser]::ParseInput($line, [ref]$null, [ref]$null)
