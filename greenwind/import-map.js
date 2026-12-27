@@ -2,6 +2,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { v4: uuidv4 } = require('uuid');
 const axios = require('axios');
+const { colors } = require('./cli/terminal');
+const { install } = require('./cli/install');
 
 const API_URL = process.env.API_URL || 'http://localhost:3000/projects';
 // Write operations need the server's admin token (read from the environment, never hard-coded)
@@ -9,17 +11,6 @@ const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 const authHeaders = ADMIN_TOKEN ? { Authorization: `Bearer ${ADMIN_TOKEN}` } : {};
 const GRID_SIZE = 20;
 const EXPECTED_CELL_COUNT = GRID_SIZE * GRID_SIZE; // 400
-
-/**
- * Colored console helpers
- */
-const colors = {
-    red: '\x1b[31m',
-    green: '\x1b[32m',
-    yellow: '\x1b[33m',
-    cyan: '\x1b[36m',
-    reset: '\x1b[0m'
-};
 
 function exitWithError(message) {
     console.error(`${colors.red}[ERROR]${colors.reset} ${message}`);
@@ -131,18 +122,100 @@ async function handleListCommand(subCommand) {
  * Help and Error Handling
  * ---------------------------------------------------------
  */
-function printHelp() {
-console.log(`
-${colors.cyan}GreenWind Import Tool - Usage Guide${colors.reset}
--------------------------------------------
-Usage:
-${colors.yellow}node import-map.js <command>${colors.reset}
+const SERVER_VARIABLES = [['API_URL', 'The projects endpoint (default: http://localhost:3000/projects)']];
 
-Commands:
-${colors.green}-f <path>${colors.reset}  |  Import project from the specified folder (e.g., ./assets/Mariager)
-${colors.green}-l${colors.reset}         |  List projects (table view)
-${colors.green}-h${colors.reset}         |  This help message
-`);
+/** Every command: its older flags, what it takes, its help and what it runs. Completion is generated from it. */
+const COMMANDS = {
+    import: {
+        flags: ['-f', '-F', '-file', '-File'],
+        summary: 'Import a project from a folder',
+        argument: ['<folder>', 'Holds map.txt and map.png; its name is the project name'],
+        environment: [['ADMIN_TOKEN', "The server's admin token (required)"], ...SERVER_VARIABLES],
+        examples: ['./assets/Mariager'],
+        run: runImportPipeline
+    },
+    list: {
+        flags: ['-l', '-L', '-ls', '-list', '-List'],
+        summary: 'List the projects in the database',
+        environment: SERVER_VARIABLES,
+        examples: [''],
+        run: handleListCommand
+    },
+    install: {
+        flags: [],
+        summary: 'Set up the greenwind command and tab completion',
+        examples: [''],
+        run: () => install(COMMANDS)
+    },
+    help: {
+        flags: ['-h', '-H', '-help', '-Help', '--help'],
+        summary: 'This help, or the help of a command',
+        examples: ['', 'import'],
+        run: printHelp
+    }
+};
+const GROUPS = { Projects: ['import', 'list'], Setup: ['install', 'help'] };
+
+function findCommand(word) {
+    return Object.keys(COMMANDS).find(name => name === word || COMMANDS[name].flags.includes(word));
+}
+
+function section(title, rows) {
+    const width = Math.max(...rows.map(([name]) => name.length)) + 2;
+    const lines = rows.map(([name, text]) => `  ${colors.brand}${name.padEnd(width)}${colors.reset}${text}`);
+    return [`${colors.bold}${title}:${colors.reset}`, ...lines, ''];
+}
+
+function printCommandHelp(name) {
+    const { summary, flags, argument, environment, examples } = COMMANDS[name];
+    const usage = ['greenwind', name, argument?.[0]].filter(Boolean).join(' ');
+    console.log([
+        `${colors.bold}Usage:${colors.reset} ${usage}`, '', `${summary}.`, '',
+        ...(argument ? section('Arguments', [argument]) : []),
+        ...section('Options', [['-h, --help', 'Show this help and exit']]),
+        ...(environment ? section('Environment', environment) : []),
+        `${colors.bold}Examples:${colors.reset}`,
+        ...examples.map(example => `  greenwind ${name} ${example}`.trimEnd()),
+        ...(flags.length ? [`  node import-map.js ${flags[0]} ${examples[0]}`.trimEnd()] : [])
+    ].join('\n'));
+}
+
+function printHelp(topic) {
+    const name = findCommand(topic);
+    if (name && name !== 'help') {
+        printCommandHelp(name);
+        return;
+    }
+    const row = command => [[command, COMMANDS[command].argument?.[0]].filter(Boolean).join(' '),
+        COMMANDS[command].summary + (COMMANDS[command].flags.length ? ` (${COMMANDS[command].flags[0]})` : '')];
+    const pad = Math.max(...Object.keys(COMMANDS).map(command => row(command)[0].length));
+    console.log([
+        `${colors.bold}${colors.brand}GreenWind${colors.reset}  Import tool of the wind turbine planner`, '',
+        `${colors.bold}Usage:${colors.reset} greenwind <command>, or node import-map.js <command>`, '',
+        ...Object.entries(GROUPS).flatMap(([title, names]) => section(title, names.map(row).map(([name_, text]) => [name_.padEnd(pad), text]))),
+        'greenwind <command> --help shows its arguments and an example.'
+    ].join('\n'));
+}
+
+/** Number of single-character edits between two words. */
+function distance(a, b) {
+    let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+        const next = [i];
+        for (let j = 1; j <= b.length; j++)
+            next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
+        row = next;
+    }
+    return row[b.length];
+}
+
+function exitWithUnknownCommand(word) {
+    console.error(`${colors.red}[ERROR]${colors.reset} Unknown command or path: ${word}`);
+    const [near] = Object.keys(COMMANDS).filter(name => distance(word, name) <= 2).sort((a, b) => distance(word, a) - distance(word, b));
+    if (near)
+        console.log(`${colors.cyan}[INFO]${colors.reset} Did you mean '${colors.green}${near}${colors.reset}'?`);
+    console.log(`${colors.cyan}[INFO]${colors.reset} Use '${colors.green}node import-map.js -h${colors.reset}' for guidance.`);
+    process.exit(1);
 }
 
 function handleAxiosError(error) {
@@ -163,23 +236,16 @@ function handleAxiosError(error) {
  * ---------------------------------------------------------
  */
 (async function main() {
-    const arg1 = process.argv[2];
-    const arg2 = process.argv[3];
+    const [word = 'help', ...rest] = process.argv.slice(2);
+    const name = findCommand(word);
 
-    if (!arg1 || ['-h', '-H', '-help', '-Help'].includes(arg1)) {
-        printHelp();
-        return;
-    }
-
-    if (['-f', '-F', '-file', '-File'].includes(arg1)) {
-        await runImportPipeline(arg2);
-    } else if (['-l', '-L', '-ls', '-list', '-List'].includes(arg1)) {
-        await handleListCommand(arg2);
-    } else if (fs.existsSync(arg1)) {
-        await runImportPipeline(arg1);
+    if (name && name !== 'help' && rest.some(arg => ['-h', '--help'].includes(arg))) {
+        printCommandHelp(name);
+    } else if (name) {
+        await COMMANDS[name].run(rest[0]);
+    } else if (fs.existsSync(word)) {
+        await runImportPipeline(word);
     } else {
-        console.error(`${colors.red}[ERROR]${colors.reset} Unknown command or path: ${arg1}`);
-        console.log(`${colors.cyan}[INFO]${colors.reset} Use '${colors.green}node import-map.js -h${colors.reset}' for guidance.`);
-        process.exit(1);
+        exitWithUnknownCommand(word);
     }
 })();

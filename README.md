@@ -52,7 +52,8 @@ This project utilizes a **decoupled architecture**, separating the User Interfac
 * **Commands:**
     * `node import-map.js -f <path>` - Import a folder
     * `node import-map.js -l` - List existing projects
-    * `node import-map.js -h` - Help menu
+    * `node import-map.js -h` - Help menu (`<command> --help` shows one command)
+* **Shell Command:** `node import-map.js install` sets up `greenwind` with Tab completion (PowerShell, cmd.exe with Clink, bash); `greenwind import <path>` and `greenwind list` then work from any folder.
 
 ### 2. Interactive Map Editor (UI)
 * **Responsive Design:** Fully adaptive layout for Mobile, Tablet, and Desktop screens.
