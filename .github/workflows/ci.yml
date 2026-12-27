@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests and build
+    # On the owner's machine while it is on, else on GitHub's runner: the machine keeps LOCAL_RUNNER_LEASE a few minutes ahead of GitHub's
+    # run numbers. A run left waiting by a machine that went off: cancel it, the third attempt always goes to GitHub.
+    runs-on: ${{ github.run_attempt < 3 && github.run_id < fromJSON(vars.LOCAL_RUNNER_LEASE || '0') && 'razerblade16-local' || 'ubuntu-latest' }}
+    # Long, as the wait for a free place on that machine counts.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Server and simulation tests
+        working-directory: greenwind
+        run: npm install && npm test
+      - name: Frontend build
+        working-directory: greenwind/frontend
+        run: npm install && npm run build
